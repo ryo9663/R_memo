@@ -1,12 +1,13 @@
 library(shiny)
 library(bslib)
+library(rmarkdown)
 
 ui <- fluidPage(
   theme = bs_theme(bootswatch = "darkly"),
   titlePanel("R Memo"),
   sidebarLayout(
     sidebarPanel(
-      textInput("filename", "保存ファイル名", "memo.txt", placeholder = "ファイル名を入力"),
+      textInput("filename", "保存ファイル名", "memo.pdf", placeholder = "ファイル名を入力"),
       downloadButton("saveBtn", "ダウンロード"),
       hr(),
       actionButton("clearBtn", "内容をクリア", class = "btn-danger"),
@@ -25,24 +26,19 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
-  # 文字数カウント
-  output$char_count <- renderText({
-    text_length <- nchar(input$memo_text)
-    paste0("現在の文字数: ", text_length, " 文字")
-  })
-
-  # クリア
-  observeEvent(input$clearBtn, {
-    updateTextAreaInput(session, "memo_text", value = "")
-  })
-
-  # 保存
   output$saveBtn <- downloadHandler(
     filename = function() {
       input$filename
     },
     content = function(file) {
-      writeLines(input$memo_text, file)
+      temp_md <- tempfile(fileext = ".md")
+      writeLines(input$memo_text, temp_md)
+      rmarkdown::render(
+        input = temp_md,
+        output_file = file,
+        output_format = "pdf_document",
+        quiet = TRUE
+      )
     }
   )
 }
